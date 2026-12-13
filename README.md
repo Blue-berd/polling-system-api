@@ -34,12 +34,13 @@ data/           Runtime SQLite database (ignored by Git)
 
 ## Deploy for free
 
-The API can run as a free Render web service with a Neon PostgreSQL database.
-Create a Neon database, then create a Render Web Service from this repository
-using `npm ci` as the build command and `npm start` as the start command. Set
-`DATABASE_URL` in Render to Neon’s pooled connection string. Render assigns
-`PORT` automatically. The free Render service sleeps after inactivity, so the
-first request after a quiet period may take about a minute.
+The API can run as a free Render web service with a Render PostgreSQL database.
+Create both in the same region, then set `DATABASE_URL` in the web service to
+the database's internal connection string. Render assigns `PORT` automatically.
+The free web service sleeps after inactivity, so the first request after a quiet
+period may take about a minute. Render's free Postgres database expires after 30
+days unless upgraded; export or move your data before then if you need to keep
+it.
 
 The local SQLite file is not uploaded or migrated by deployment. The current
 local database is empty, so the hosted database starts empty as well.
