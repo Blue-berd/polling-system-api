@@ -1,39 +1,49 @@
 const db = require("./database");
 
-function findAll() {
-  return db
-    .prepare(
-      `SELECT q.id, q.title, q.created_at,
-    COALESCE(SUM(o.votes), 0) AS total_votes, COUNT(o.id) AS option_count
-    FROM questions q LEFT JOIN options o ON o.question_id = q.id
-    GROUP BY q.id ORDER BY q.created_at DESC, q.id DESC`,
-    )
-    .all();
+async function findAll() {
+  const result = await db.query(
+    `SELECT q.id, q.title, q.created_at,
+      CAST(COALESCE(SUM(o.votes), 0) AS INTEGER) AS total_votes,
+      COUNT(o.id) AS option_count
+    FROM questions q
+    LEFT JOIN options o ON o.question_id = q.id
+    GROUP BY q.id
+    ORDER BY q.created_at DESC, q.id DESC`,
+  );
+
+  return result.rows;
 }
 
-function findById(id) {
-  const question = db
-    .prepare("SELECT id, title, created_at FROM questions WHERE id = ?")
-    .get(id);
+async function findById(id) {
+  const questionResult = await db.query(
+    "SELECT id, title, created_at FROM questions WHERE id = ?",
+    [id],
+  );
+  const question = questionResult.rows[0];
+
   if (!question) return null;
-  question.options = db
-    .prepare(
-      "SELECT id, text, votes FROM options WHERE question_id = ? ORDER BY id",
-    )
-    .all(id);
+
+  const optionsResult = await db.query(
+    "SELECT id, text, votes FROM options WHERE question_id = ? ORDER BY id",
+    [id],
+  );
+
+  question.options = optionsResult.rows;
   return question;
 }
 
-function create(title) {
-  const result = db
-    .prepare("INSERT INTO questions (title) VALUES (?)")
-    .run(title);
-  return findById(Number(result.lastInsertRowid));
+async function create(title) {
+  const result = await db.query(
+    "INSERT INTO questions (title) VALUES (?) RETURNING id",
+    [title],
+  );
+
+  return findById(Number(result.rows[0].id));
 }
 
-function deleteById(id) {
-  const result = db.prepare("DELETE FROM questions WHERE id = ?").run(id);
-  return result.changes > 0;
+async function deleteById(id) {
+  const result = await db.query("DELETE FROM questions WHERE id = ?", [id]);
+  return result.rowCount > 0;
 }
 
 module.exports = { findAll, findById, create, deleteById };

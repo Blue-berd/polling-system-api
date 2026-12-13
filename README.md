@@ -6,7 +6,7 @@ the assignment brief.
 
 ## Run locally
 
-Requires Node.js 18+.
+Requires Node.js 24.
 
 ```sh
 npm install
@@ -14,8 +14,11 @@ npm start
 ```
 
 The API listens at `http://localhost:8000`. Set `PORT` to change the port.
-SQLite creates `data/polls.sqlite` on first run; keep the `data` directory
-writable. Use `npm run dev` to restart when code changes.
+Without `DATABASE_URL`, SQLite creates `data/polls.sqlite` on first run; keep
+the `data` directory writable. Use `npm run dev` to restart when code changes.
+When `DATABASE_URL` is set, the API uses PostgreSQL and creates its tables at
+startup. This is the recommended setup for hosted deployments because many free
+web services do not preserve local files between restarts.
 
 ## Folder structure
 
@@ -28,6 +31,18 @@ src/
   server.js     Express application and startup
 data/           Runtime SQLite database (ignored by Git)
 ```
+
+## Deploy for free
+
+The API can run as a free Render web service with a Neon PostgreSQL database.
+Create a Neon database, then create a Render Web Service from this repository
+using `npm ci` as the build command and `npm start` as the start command. Set
+`DATABASE_URL` in Render to Neon’s pooled connection string. Render assigns
+`PORT` automatically. The free Render service sleeps after inactivity, so the
+first request after a quiet period may take about a minute.
+
+The local SQLite file is not uploaded or migrated by deployment. The current
+local database is empty, so the hosted database starts empty as well.
 
 ## API routes
 

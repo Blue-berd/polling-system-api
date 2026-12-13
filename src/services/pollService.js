@@ -6,8 +6,10 @@ const apiOrigin = (
   process.env.API_ORIGIN || `http://localhost:${process.env.PORT || 8000}`
 ).replace(/\/$/, "");
 const voteUrl = (id) => `${apiOrigin}/options/${id}/add_vote`;
+
 function questionPayload(question) {
   if (!question) return null;
+
   return {
     ...question,
     options: question.options.map((option) => ({
@@ -17,39 +19,44 @@ function questionPayload(question) {
   };
 }
 
-function addOption(questionId, text) {
-  // Verify the parent exists before inserting; FK protection is a second guard.
-  if (!questions.findById(questionId)) return null;
-  options.create(questionId, text);
-  return questionPayload(questions.findById(questionId));
+async function addOption(questionId, text) {
+  // Verify the parent exists before inserting; foreign keys provide a second guard.
+  if (!(await questions.findById(questionId))) return null;
+
+  await options.create(questionId, text);
+  return questionPayload(await questions.findById(questionId));
 }
 
-function deleteQuestion(id) {
-  const question = questions.findById(id);
+async function deleteQuestion(id) {
+  const question = await questions.findById(id);
   if (!question) return { error: "not_found" };
-  if (question.options.some((option) => option.votes > 0))
+  if (question.options.some((option) => option.votes > 0)) {
     return { error: "has_votes" };
-  return questions.deleteById(id) ? { deleted: true } : { error: "not_found" };
+  }
+
+  return (await questions.deleteById(id))
+    ? { deleted: true }
+    : { error: "not_found" };
 }
 
-function deleteOption(id) {
-  const option = options.findById(id);
+async function deleteOption(id) {
+  const option = await options.findById(id);
   if (!option) return { error: "not_found" };
   if (option.votes > 0) return { error: "has_votes" };
-  options.deleteById(id);
+
+  await options.deleteById(id);
   return { deleted: true };
 }
 
-function vote(id) {
-  // SQLite update is atomic, so concurrent votes cannot overwrite each other.
-  const option = options.incrementVotes(id);
+async function vote(id) {
+  const option = await options.incrementVotes(id);
   return option ? { ...option, link_to_vote: voteUrl(option.id) } : null;
 }
 
 module.exports = {
   all: () => questions.findAll(),
-  get: (id) => questionPayload(questions.findById(id)),
-  create: (title) => questionPayload(questions.create(title)),
+  get: async (id) => questionPayload(await questions.findById(id)),
+  create: async (title) => questionPayload(await questions.create(title)),
   addOption,
   deleteQuestion,
   deleteOption,

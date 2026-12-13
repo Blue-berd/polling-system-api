@@ -1,28 +1,35 @@
 const db = require("./database");
 
-function findById(id) {
-  return db
-    .prepare("SELECT id, question_id, text, votes FROM options WHERE id = ?")
-    .get(id);
+async function findById(id) {
+  const result = await db.query(
+    "SELECT id, question_id, text, votes FROM options WHERE id = ?",
+    [id],
+  );
+
+  return result.rows[0] || null;
 }
 
-function create(questionId, text) {
-  const result = db
-    .prepare("INSERT INTO options (question_id, text) VALUES (?, ?)")
-    .run(questionId, text);
-  return findById(Number(result.lastInsertRowid));
+async function create(questionId, text) {
+  const result = await db.query(
+    "INSERT INTO options (question_id, text) VALUES (?, ?) RETURNING id",
+    [questionId, text],
+  );
+
+  return findById(Number(result.rows[0].id));
 }
 
-function deleteById(id) {
-  const result = db.prepare("DELETE FROM options WHERE id = ?").run(id);
-  return result.changes > 0;
+async function deleteById(id) {
+  const result = await db.query("DELETE FROM options WHERE id = ?", [id]);
+  return result.rowCount > 0;
 }
 
-function incrementVotes(id) {
-  const result = db
-    .prepare("UPDATE options SET votes = votes + 1 WHERE id = ?")
-    .run(id);
-  return result.changes > 0 ? findById(id) : null;
+async function incrementVotes(id) {
+  const result = await db.query(
+    "UPDATE options SET votes = votes + 1 WHERE id = ?",
+    [id],
+  );
+
+  return result.rowCount > 0 ? findById(id) : null;
 }
 
 module.exports = { findById, create, deleteById, incrementVotes };
