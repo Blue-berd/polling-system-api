@@ -5,7 +5,9 @@ const fs = require('node:fs');
 // Keep the database outside source code so it can be backed up independently.
 const dataDir = path.join(__dirname, '../../data');
 fs.mkdirSync(dataDir, { recursive: true });
-const db = new Database(path.join(dataDir, 'polls.sqlite'));
+const dbFile = process.env.DB_PATH || path.join(dataDir, 'polls.sqlite');
+fs.mkdirSync(path.dirname(dbFile), { recursive: true });
+const db = new Database(dbFile);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
