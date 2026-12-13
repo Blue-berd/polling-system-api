@@ -1,16 +1,20 @@
-const questions = require('../models/question');
-const options = require('../models/option');
-const db = require('../models/database');
+const questions = require("../models/question");
+const options = require("../models/option");
 
 // Override API_ORIGIN when deployed behind a public hostname or reverse proxy.
-const apiOrigin = (process.env.API_ORIGIN || `http://localhost:${process.env.PORT || 8000}`).replace(/\/$/, '');
+const apiOrigin = (
+  process.env.API_ORIGIN || `http://localhost:${process.env.PORT || 8000}`
+).replace(/\/$/, "");
 const voteUrl = (id) => `${apiOrigin}/options/${id}/add_vote`;
 function questionPayload(question) {
   if (!question) return null;
-  return { ...question, options: question.options.map((option) => ({
-    ...option,
-    link_to_vote: voteUrl(option.id),
-  })) };
+  return {
+    ...question,
+    options: question.options.map((option) => ({
+      ...option,
+      link_to_vote: voteUrl(option.id),
+    })),
+  };
 }
 
 function addOption(questionId, text) {
@@ -22,15 +26,16 @@ function addOption(questionId, text) {
 
 function deleteQuestion(id) {
   const question = questions.findById(id);
-  if (!question) return { error: 'not_found' };
-  if (question.options.some((option) => option.votes > 0)) return { error: 'has_votes' };
-  return questions.deleteById(id) ? { deleted: true } : { error: 'not_found' };
+  if (!question) return { error: "not_found" };
+  if (question.options.some((option) => option.votes > 0))
+    return { error: "has_votes" };
+  return questions.deleteById(id) ? { deleted: true } : { error: "not_found" };
 }
 
 function deleteOption(id) {
   const option = options.findById(id);
-  if (!option) return { error: 'not_found' };
-  if (option.votes > 0) return { error: 'has_votes' };
+  if (!option) return { error: "not_found" };
+  if (option.votes > 0) return { error: "has_votes" };
   options.deleteById(id);
   return { deleted: true };
 }

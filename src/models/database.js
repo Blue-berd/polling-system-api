@@ -1,15 +1,15 @@
-const Database = require('better-sqlite3');
-const path = require('node:path');
-const fs = require('node:fs');
+const Database = require("better-sqlite3");
+const path = require("node:path");
+const fs = require("node:fs");
 
 // Keep the database outside source code so it can be backed up independently.
-const dataDir = path.join(__dirname, '../../data');
+const dataDir = path.join(__dirname, "../../data");
 fs.mkdirSync(dataDir, { recursive: true });
-const dbFile = process.env.DB_PATH || path.join(dataDir, 'polls.sqlite');
+const dbFile = process.env.DB_PATH || path.join(dataDir, "polls.sqlite");
 fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 const db = new Database(dbFile);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS questions (
